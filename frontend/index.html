@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Espetinho do Miranda</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,600;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+  :root {
+    --bg: #0a0908;
+    --bg-card: #131211;
+    --gold: #d3b574;
+    --text: #f7f5f0;
+    --text-muted: #a09b92;
+    --border: rgba(255,255,255,0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
+  
+  body { 
+    font-family: 'Oswald', sans-serif; 
+    background: var(--bg); 
+    color: var(--text); 
+    line-height: 1.4; 
+    padding-top: 110px; 
+    padding-bottom: 20px;
+    -webkit-tap-highlight-color: transparent; 
+  }
+  
+  a { cursor: pointer; text-decoration: none; transition: .3s; }
+  button { cursor: pointer; border: none; transition: .3s; background: transparent; }
+  img { max-width: 100%; display: block; }
+
+  header { 
+    position: fixed; top: 0; left: 0; width: 100%; z-index: 100;
+    background: transparent; 
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 20px; 
+    height: 110px;
+    transition: background 0.4s ease, backdrop-filter 0.4s ease, box-shadow 0.4s ease;
+  }
+
+  header.scrolled {
+    background: rgba(10, 9, 8, 0.95);
+    backdrop-filter: blur(10px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(211, 181, 116, 0.6), transparent);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
+  header.scrolled::after { opacity: 1; }
+  
+  .logo-img { 
+    width: 90px; 
+    height: 90px; 
+    object-fit: contain; 
+  }
+  
+  .header-actions { display: flex; align-items: center; }
+  .menu-btn { color: var(--gold); font-size: 2rem; }
+
+  .sidebar {
+    position: fixed; top: 0; right: -300px; width: 260px; height: 100vh;
+    background: var(--bg-card); z-index: 200;
+    transition: right 0.4s ease; padding: 20px;
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .sidebar.open { right: 0; }
+  
+  .sidebar-header { display: flex; justify-content: flex-end; margin-bottom: 20px; }
+  .sidebar-close { color: var(--gold); font-size: 1.5rem; }
+  
+  .sidebar a {
+    color: var(--text); font-size: 1.1rem; display: flex; align-items: center; gap: 12px;
+    padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .sidebar a:hover { color: var(--gold); }
+  .sidebar a i { color: var(--gold); width: 20px; text-align: center; }
+  
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(3px); z-index: 150;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .overlay.open { opacity: 1; pointer-events: all; }
+
+  .hero {
+    position: relative; width: 100%; 
+    height: 180px;
+    background: #0a0908 url('imagem/ptr.png') center/cover no-repeat; 
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 20px; margin: 0 auto; overflow: hidden;
+  }
+
+  .hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(
+      to bottom, 
+      rgba(10, 9, 8, 1) 0%,    
+      rgba(10, 9, 8, 0.7) 20%, 
+      transparent 55%,         
+      transparent 70%,
+      rgba(10, 9, 8, 0.9) 100% 
+    );
+    z-index: 1;
+  }
+
+  .hero-content { position: relative; z-index: 2; margin-bottom: 5px; }
+  
+  .btn-hero {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(10, 9, 8, 0.9); color: var(--gold);
+    border: 1px solid var(--gold); 
+    padding: 8px 14px;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600; text-transform: uppercase; letter-spacing: 1px;
+    text-shadow: 0px 2px 4px rgba(0, 0, 0, 0.8);
+  }
+
+  .btn-hero:hover { background: var(--gold); color: #000; text-shadow: none; }
+
+  .search-container { padding: 15px 15px 0; position: relative; z-index: 10; max-width: 1200px; margin: 0 auto; }
+  .search-wrapper { position: relative; }
+  .search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: var(--gold); }
+  .search-bar input { 
+    width: 100%; padding: 14px 15px 14px 40px; border-radius: 50px; 
+    border: 1px solid rgba(211, 181, 116, 0.3); background: rgba(19, 18, 17, 0.8); 
+    color: var(--text); font-size: 0.9rem; outline: none; font-family: 'Oswald', sans-serif; transition: 0.3s;
+    text-shadow: 0px 1px 2px rgba(0, 0, 0, 0.5);
+  }
+  .search-bar input:focus { border-color: var(--gold); background: var(--bg-card); box-shadow: 0 0 10px rgba(211, 181, 116, 0.1); }
+
+  .category-tabs { 
+    display: flex; gap: 8px; overflow-x: auto; padding: 15px;
+    scrollbar-width: none; background: var(--bg); max-width: 1200px; margin: 0 auto;
+  }
+  .category-tabs::-webkit-scrollbar { display: none; }
+  
+  .category-tabs button { 
+    display: flex; align-items: center; gap: 6px;
+    background: transparent; border: 1px solid var(--border); 
+    color: var(--text-muted); padding: 10px 16px; 
+    border-radius: 20px; white-space: nowrap; font-size: 0.85rem; font-weight: 500; 
+    text-shadow: 0px 1px 2px rgba(0, 0, 0, 0.8);
+  }
+  .category-tabs button i { font-size: 1rem; color: var(--gold); }
+  
+  .category-tabs button.active, .category-tabs button:hover { 
+    background: var(--gold); color: #000; border-color: var(--gold); text-shadow: none;
+  }
+  .category-tabs button.active i, .category-tabs button:hover i { color: #000; }
+
+  .section-title { padding: 10px 15px; display: flex; flex-direction: column; max-width: 1200px; margin: 0 auto; }
+  .section-title .title-main {
+    display: flex; align-items: center; gap: 8px;
+    font-family: 'Playfair Display', serif; font-size: 1.3rem; font-weight: 600; color: #fff;
+    text-shadow: 
+      -1px -1px 0 #000,  
+       1px -1px 0 #000,
+      -1px  1px 0 #000,
+       1px  1px 0 #000,
+       0px  3px 6px rgba(0,0,0,1); 
+  }
+  .section-title .title-main i { color: var(--gold); font-size: 1rem; }
+  .section-title .title-sub { 
+    font-size: 0.8rem; color: var(--text-muted); margin-left: 24px; 
+    text-shadow: 
+      -1px -1px 0 #000,  
+       1px -1px 0 #000,
+      -1px  1px 0 #000,
+       1px  1px 0 #000; 
+  }
+
+  .menu-list { padding: 0 15px 20px; display: flex; flex-direction: column; gap: 12px; max-width: 1200px; margin: 0 auto; }
+  
+  .product-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 15px;
+    position: relative; overflow: hidden;
+  }
+  
+  .product-img {
+    width: 80px; height: 80px; border-radius: 12px; object-fit: cover; flex-shrink: 0;
+    background: #222; display: grid; place-items: center;
+  }
+  .product-img img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+  .product-img i { font-size: 1.8rem; color: #444; }
+
+  .product-info { flex: 1; }
+  .product-info h3 { 
+    font-size: 1rem; font-weight: 600; color: #fff; margin-bottom: 2px; 
+    text-shadow: 
+      -1px -1px 0 #000,  
+       1px -1px 0 #000,
+      -1px  1px 0 #000,
+       1px  1px 0 #000; 
+  }
+    .product-info p { 
+    font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px; line-height: 1.2; 
+    
+    display: -webkit-box; 
+    -webkit-line-clamp: 2; 
+    -webkit-box-orient: vertical; 
+    line-clamp: 2;
+    box-orient: vertical;
+    overflow: hidden;
+    
+    text-shadow: 
+      -1px -1px 0 #000,  
+       1px -1px 0 #000,
+      -1px  1px 0 #000,
+       1px  1px 0 #000; 
+  }
+  
+  .product-info .price { 
+    font-size: 1rem; font-weight: 600; color: var(--gold); 
+    text-shadow: 
+      -1px -1px 0 #000,  
+       1px -1px 0 #000,
+      -1px  1px 0 #000,
+       1px  1px 0 #000,
+       0px 2px 4px rgba(0,0,0,0.8); 
+  }
+  
+  .badge-featured { 
+    position: absolute; top: 0; right: 0; 
+    background: var(--gold); color: #000; font-size: 0.55rem; font-weight: 700; 
+    padding: 4px 10px; border-bottom-left-radius: 12px; text-transform: uppercase;
+  }
+  .badge-unavailable { 
+    position: absolute; top: 0; right: 0; 
+    background: #333; color: #fff; font-size: 0.55rem; font-weight: 700; 
+    padding: 4px 10px; border-bottom-left-radius: 12px;
+  }
+
+  .card-additions { 
+    background: rgba(211, 181, 116, 0.08); border: 1px dashed rgba(211, 181, 116, 0.4); 
+    padding: 8px; border-radius: 8px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; 
+  }
+  .card-additions span { font-size: 0.65rem; color: var(--gold); font-weight: 600; text-transform: uppercase; text-shadow: 0px 1px 2px rgba(0,0,0,0.8); }
+  .card-additions small { font-size: 0.75rem; color: var(--text-muted); display: block; text-shadow: 0px 1px 2px rgba(0,0,0,0.8); }
+
+  .store-info { background: var(--bg-card); border-top: 1px solid var(--border); padding: 30px 15px 20px; margin-top: 20px; }
+  .store-info-inner { max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .info-block h3 { color: var(--gold); font-size: 0.95rem; margin-bottom: 10px; text-transform: uppercase; text-shadow: 0px 1px 2px rgba(0,0,0,0.8); }
+  .info-card { 
+    display: flex; align-items: center; gap: 10px; 
+    background: rgba(0,0,0,0.3); padding: 14px; border-radius: 10px; border: 1px solid var(--border); 
+  }
+  .info-card svg { width: 20px; height: 20px; fill: var(--gold); flex-shrink: 0; }
+  .info-card span { font-size: 0.85rem; color: var(--text-muted); text-shadow: 0px 1px 2px rgba(0,0,0,0.8); }
+  
+  .payment-methods { display: flex; flex-direction: column; gap: 10px; }
+  .payment-item { 
+    display: flex; align-items: center; gap: 10px; 
+    background: rgba(0,0,0,0.3); padding: 12px; border-radius: 10px; border: 1px solid var(--border); 
+  }
+  .payment-icon { 
+    width: 35px; height: 35px; background: var(--bg); border-radius: 8px; 
+    display: grid; place-items: center; color: var(--gold); font-weight: 700; font-size: 0.9rem; 
+    flex-shrink: 0; 
+  }
+  .payment-item strong { display: block; font-size: 0.85rem; color: var(--text); margin-bottom: 2px; text-shadow: 0px 1px 2px rgba(0,0,0,0.8); }
+  .payment-item small { display: block; font-size: 0.7rem; color: var(--text-muted); text-shadow: 0px 1px 2px rgba(0,0,0,0.8); }
+  
+  .footer-bottom { text-align: center; padding-top: 20px; margin-top: 20px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.75rem; text-shadow: 0px 1px 2px rgba(0,0,0,0.8); }
+
+  .back-to-top {
+    position: fixed; bottom: 20px; right: 15px;
+    width: 45px; height: 45px; background: var(--bg-card); color: var(--gold);
+    border: 1px solid var(--gold); border-radius: 50%;
+    display: flex; justify-content: center; align-items: center; font-size: 1.1rem;
+    z-index: 99; opacity: 0; visibility: hidden; transform: translateY(20px);
+    transition: 0.3s ease; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  }
+  .back-to-top.show { opacity: 1; visibility: visible; transform: translateY(0); }
+  .back-to-top:hover { background: var(--gold); color: #000; }
+
+  /* ===== ANIMAÇÃO DE VOAR PARA O CARRINHO ===== */
+  .fly-to-cart {
+    position: fixed;
+    z-index: 9999;
+    pointer-events: none;
+    border-radius: 50%;
+    background: #d3b574;
+    color: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    box-shadow: 0 4px 18px rgba(211,181,116,.7);
+    transition: all .7s cubic-bezier(.55,.06,.68,.19);
+    opacity: 1;
+  }
+  .fly-to-cart.done {
+    transform: scale(.2) rotate(360deg);
+    opacity: 0;
+  }
+
+  /* ===== FORÇAR CORES DO SELECT ===== */
+  select#custPayment option {
+    background: #131211 !important;
+    color: #f7f5f0 !important;
+  }
+  select#custPayment {
+    color-scheme: dark;
+  }
+</style>
+<!-- Vercel Web Analytics -->
+<script>
+  window.va = window.va || function () {
+    (window.vaq = window.vaq || []).push(arguments);
+  };
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<link rel="icon" type="image/png" href="imagem/logo.png?v=2">
+
+</head>
+<body>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+
+<!-- MENU LATERAL -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <button class="sidebar-close" onclick="toggleMenu()"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <a href="#" onclick="toggleMenu(); window.scrollTo({top:0, behavior:'smooth'});"><i class="fa-solid fa-house"></i> Início</a>
+  <a href="#cardapio" onclick="toggleMenu()"><i class="fa-solid fa-book-open"></i> Cardápio</a>
+  <a href="#sobre" onclick="toggleMenu()"><i class="fa-solid fa-circle-info"></i> Informações importantes</a>
+  <a href="admin.html"><i class="fa-solid fa-user-gear"></i> Painel Admin</a>
+</div>
+
+<!-- HEADER -->
+<header id="mainHeader">
+  <img src="imagem/logo.png" alt="Espetinho do Miranda" class="logo-img">
+  <div class="header-actions">
+    <button class="menu-btn" onclick="toggleMenu()"><i class="fa-solid fa-bars"></i></button>
+  </div>
+</header>
+
+<!-- BANNER -->
+<section class="hero">
+  <div class="hero-content">
+  </div>
+</section>
+
+<!-- BARRA DE PESQUISA -->
+<div class="search-container">
+  <div class="search-wrapper search-bar">
+    <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 18a7.952 7.952 0 0 0 4.897-1.688l4.396 4.396 1.414-1.414-4.396-4.396A7.952 7.952 0 0 0 18 10c0-4.411-3.589-8-8-8s-8 3.589-8 8 3.589 8 8 8zm0-14c3.309 0 6 2.691 6 6s-2.691 6-6 6-6-2.691-6-6 2.691-6 6-6z"/></svg>
+    <input type="text" id="searchInput" placeholder="Buscar no cardápio...">
+  </div>
+</div>
+
+<!-- CATEGORIAS -->
+<div class="category-tabs" id="categoryTabs"></div>
+
+<!-- TÍTULO -->
+<div class="section-title" id="cardapio">
+  <div class="title-main" id="currentCategoryTitle">
+    <i class="fa-solid fa-utensils"></i> Cardápio
+  </div>
+</div>
+
+<!-- LISTA DE PRODUTOS -->
+<div class="menu-list" id="menuList"></div>
+
+<!-- SOBRE -->
+<footer class="store-info" id="sobre">
+  <div class="store-info-inner">
+    <div class="info-block">
+      <h3>Horário de Atendimento</h3>
+      <div class="info-card">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"/><path d="M13 7h-2v6l5.25 3.15.75-1.23-4-2.37z"/></svg>
+        <span id="infoHorario">Ter–Dom, 18h às 23h</span>
+      </div>
+    </div>
+
+    <div class="info-block">
+      <h3>Endereço / Localização</h3>
+      <div class="info-card">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+        <span id="infoEndereco">Rua Principal, 123 - Centro</span>
+      </div>
+    </div>
+
+    <div class="info-block">
+      <h3>Formas de Pagamento</h3>
+      <div class="payment-methods">
+        <div class="payment-item">
+          <div class="payment-icon"><i class="fa-solid fa-bolt"></i></div>
+          <div><strong>Pix</strong><small>Pagamento online</small></div>
+        </div>
+        <div class="payment-item">
+          <div class="payment-icon"><i class="fa-solid fa-credit-card"></i></div>
+          <div><strong>Cartão de Crédito</strong><small>Online ou na entrega</small></div>
+        </div>
+        <div class="payment-item">
+          <div class="payment-icon"><i class="fa-solid fa-money-bill-wave"></i></div>
+          <div><strong>Dinheiro</strong><small>Pagamento na entrega</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="footer-bottom">
+    <p>Espetinho do Miranda • Delícias na Brasa</p>
+    <p>Desenvolvedora • Júlia Carvalho </p>
+  </div>
+</footer>
+
+<!-- BOTÃO VOLTAR AO TOPO -->
+<button id="backToTop" class="back-to-top" onclick="window.scrollTo({top:0, behavior:'smooth'});">
+  <i class="fa-solid fa-arrow-up"></i>
+</button>
+
+<script>window.API_URL = 'https://espetinho-miranda-api.onrender.com';</script>
+<script src="js/app.js"></script>
+
+<!-- SCRIPT DO MENU E DO BOTÃO VOLTAR AO TOPO -->
+<script>
+  function toggleMenu() {
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('overlay');
+    sidebar.classList.toggle('open');
+    overlay.classList.toggle('open');
+  }
+
+  const mainHeader = document.getElementById('mainHeader');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 50) {
+      mainHeader.classList.add('scrolled');
+    } else {
+      mainHeader.classList.remove('scrolled');
+    }
+  });
+
+  const backToTopBtn = document.getElementById('backToTop');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 300) {
+      backToTopBtn.classList.add('show');
+    } else {
+      backToTopBtn.classList.remove('show');
+    }
+  });
+</script>
+
+<!-- =========================================================
+     CARRINHO — envia para API + abre WhatsApp
+     ========================================================= -->
+<script>
+(function () {
+  const WA_NUMBER = '5531983158325'; // <-- TROQUE AQUI (número do WhatsApp)
+  const DELIVERY_FEE = 5.00;         // <-- TROQUE AQUI (taxa de entrega)
+  const CKEY = 'miranda_cart_v1';
+  const API_URL = window.API_URL || 'https://espetinho-miranda-api.onrender.com';
+
+  let cart = [];
+  let orderType = 'delivery';
+
+  function loadCart() {
+    try { cart = JSON.parse(localStorage.getItem(CKEY)) || []; }
+    catch { cart = []; }
+  }
+  function saveCart() {
+    localStorage.setItem(CKEY, JSON.stringify(cart));
+    renderCart();
+    updateBadge();
+  }
+
+  /* ===== ANIMAÇÃO ===== */
+  function flyToCart(fromEl) {
+    const fab = document.getElementById('cartFab');
+    if (!fab || !fromEl) return;
+
+    const from = fromEl.getBoundingClientRect();
+    const to = fab.getBoundingClientRect();
+
+    const fly = document.createElement('div');
+    fly.className = 'fly-to-cart';
+    const size = 44;
+    fly.style.width = size + 'px';
+    fly.style.height = size + 'px';
+    fly.style.left = (from.left + from.width / 2 - size / 2) + 'px';
+    fly.style.top  = (from.top + from.height / 2 - size / 2) + 'px';
+    fly.innerHTML = '<i class="fa-solid fa-burger"></i>';
+    document.body.appendChild(fly);
+
+    requestAnimationFrame(() => {
+      fly.style.left = (to.left + to.width / 2 - size / 2) + 'px';
+      fly.style.top  = (to.top + to.height / 2 - size / 2) + 'px';
+      fly.classList.add('done');
+    });
+
+    setTimeout(() => {
+      fab.style.transform = 'scale(1.2)';
+      setTimeout(() => fab.style.transform = '', 200);
+    }, 650);
+
+    setTimeout(() => fly.remove(), 800);
+  }
+
+  /* ===== AÇÕES ===== */
+  window.addToCart = function (p, sourceEl) {
+    if (!p) return;
+    const id = p.id ?? p.name;
+    const f = cart.find(i => i.id === id);
+    if (f) f.qty++;
+    else cart.push({ id, name: p.name, price: Number(p.price) || 0, image: p.image || '', qty: 1 });
+    saveCart();
+    if (sourceEl) flyToCart(sourceEl);
+  };
+
+  window.changeQty = function (id, d) {
+    const it = cart.find(i => i.id === id);
+    if (!it) return;
+    it.qty += d;
+    if (it.qty <= 0) cart = cart.filter(i => i.id !== id);
+    saveCart();
+  };
+
+  window.removeItem = function (id) {
+    cart = cart.filter(i => i.id !== id);
+    saveCart();
+  };
+
+  window.openCart = function () {
+    document.getElementById('cartDrawer').style.right = '0';
+    document.getElementById('overlay').classList.add('open');
+    renderCart();
+  };
+  window.closeCart = function () {
+    document.getElementById('cartDrawer').style.right = '-430px';
+    document.getElementById('overlay').classList.remove('open');
+  };
+
+  window.setType = function (t) {
+    orderType = t;
+    document.getElementById('tDelivery').style.background = t === 'delivery' ? '#d3b574' : '#0a0908';
+    document.getElementById('tDelivery').style.color = t === 'delivery' ? '#000' : '#a09b92';
+    document.getElementById('tPickup').style.background = t === 'pickup' ? '#d3b574' : '#0a0908';
+    document.getElementById('tPickup').style.color = t === 'pickup' ? '#000' : '#a09b92';
+    document.getElementById('addrField').style.display = t === 'delivery' ? 'flex' : 'none';
+    renderCart();
+  };
+
+  function updateBadge() {
+    const b = document.getElementById('cartBadge');
+    if (!b) return;
+    const n = cart.reduce((s, i) => s + i.qty, 0);
+    b.textContent = n;
+    b.style.display = n > 0 ? 'flex' : 'none';
+  }
+
+  function renderCart() {
+    const body = document.getElementById('cartBody');
+    const footer = document.getElementById('cartFooter');
+    const totalEl = document.getElementById('cartTotal');
+    if (!body) return;
+
+    if (cart.length === 0) {
+      body.innerHTML = `<div style="text-align:center;color:#a09b92;padding:50px 10px;font-size:.9rem">
+        <i class="fa-solid fa-basket-shopping" style="font-size:2.5rem;color:#333;display:block;margin-bottom:12px"></i>
+        Seu carrinho está vazio.</div>`;
+      if (footer) footer.style.display = 'none';
+      if (totalEl) totalEl.textContent = 'R$ 0,00';
+      return;
+    }
+    if (footer) footer.style.display = 'flex';
+
+    body.innerHTML = cart.map(it => `
+      <div style="display:flex;gap:10px;align-items:center;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px">
+        ${it.image
+          ? `<img src="${it.image}" alt="${it.name}" style="width:50px;height:50px;border-radius:8px;object-fit:cover;flex-shrink:0;background:#222">`
+          : `<div style="width:50px;height:50px;border-radius:8px;background:#222;display:flex;align-items:center;justify-content:center;color:#444;flex-shrink:0"><i class="fa-solid fa-utensils"></i></div>`}
+        <div style="flex:1;min-width:0">
+          <h4 style="font-size:.85rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0">${it.name}</h4>
+          <div style="font-size:.78rem;color:#d3b574;font-weight:600">R$ ${(it.price * it.qty).toFixed(2).replace('.', ',')}</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+            <button onclick="changeQty('${it.id}',-1)" style="width:26px;height:26px;border-radius:6px;background:#0a0908;color:#d3b574;border:1px solid rgba(255,255,255,.08);font-size:.8rem;display:grid;place-items:center"><i class="fa-solid fa-minus"></i></button>
+            <span style="font-size:.82rem;color:#fff;min-width:16px;text-align:center">${it.qty}</span>
+            <button onclick="changeQty('${it.id}',1)" style="width:26px;height:26px;border-radius:6px;background:#0a0908;color:#d3b574;border:1px solid rgba(255,255,255,.08);font-size:.8rem;display:grid;place-items:center"><i class="fa-solid fa-plus"></i></button>
+          </div>
+        </div>
+        <button onclick="removeItem('${it.id}')" style="color:#e11d48;font-size:.9rem;padding:6px;background:transparent;border:none"><i class="fa-solid fa-trash"></i></button>
+      </div>
+    `).join('');
+
+    /* ===== TOTAIS COM TAXA ===== */
+    const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const fee = orderType === 'delivery' ? DELIVERY_FEE : 0;
+    const total = subtotal + fee;
+
+    let feeRow = document.getElementById('feeRow');
+    if (!feeRow) {
+      feeRow = document.createElement('div');
+      feeRow.id = 'feeRow';
+      feeRow.style.cssText = 'display:flex;justify-content:space-between;font-size:.85rem;color:#a09b92;margin-top:-2px';
+      const totalRow = totalEl ? totalEl.parentElement : null;
+      if (totalRow) totalRow.parentElement.insertBefore(feeRow, totalRow);
+    }
+    if (orderType === 'delivery') {
+      feeRow.style.display = 'flex';
+      feeRow.innerHTML = `<span>Taxa de entrega</span><span style="color:#d3b574">R$ ${DELIVERY_FEE.toFixed(2).replace('.', ',')}</span>`;
+    } else {
+      feeRow.style.display = 'none';
+    }
+
+    if (totalEl) totalEl.textContent = 'R$ ' + total.toFixed(2).replace('.', ',');
+  }
+
+  /* =========================================================
+     FINALIZAR — envia para API + abre WhatsApp
+     ========================================================= */
+  window.sendToWhatsApp = async function () {
+    if (cart.length === 0) return;
+
+    const name = document.getElementById('custName').value.trim();
+    const street = document.getElementById('custStreet').value.trim();
+    const number = document.getElementById('custNumber').value.trim();
+    const district = document.getElementById('custDistrict').value.trim();
+    const comp = document.getElementById('custComp').value.trim();
+    const ref = document.getElementById('custRef').value.trim();
+    const pay  = document.getElementById('custPayment').value;
+    const obs  = document.getElementById('custObs').value.trim();
+
+    if (!name) { alert('Informe seu nome.'); return; }
+    if (orderType === 'delivery' && (!street || !number || !district)) {
+      alert('Informe rua, número e bairro.');
+      return;
+    }
+
+    const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const fee = orderType === 'delivery' ? DELIVERY_FEE : 0;
+    const total = subtotal + fee;
+
+    /* 1) Envia o pedido para o backend */
+    try {
+      await fetch(`${API_URL}/api/orders`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customer: { name },
+          type: orderType,
+          address: orderType === 'delivery'
+            ? `${street}, ${number} — ${district}${comp ? ' — ' + comp : ''}${ref ? ' (Ref: ' + ref + ')' : ''}`
+            : '',
+          payment: pay,
+          obs,
+          items: cart.map(i => ({ name: i.name, price: i.price, qty: i.qty })),
+          subtotal,
+          fee,
+          total
+        })
+      });
+    } catch (e) {
+      console.warn('Falha ao enviar pedido para o servidor:', e);
+    }
+
+    /* 2) Monta a mensagem do WhatsApp */
+    let msg = `*🛒 Novo Pedido — Espetinho do Miranda*\n\n`;
+    msg += `*Cliente:* ${name}\n`;
+    msg += `*Tipo:* ${orderType === 'delivery' ? 'Entrega' : 'Retirada'}\n`;
+
+    if (orderType === 'delivery') {
+      msg += `*Endereço:* ${street}, ${number} — ${district}\n`;
+      if (comp) msg += `*Complemento:* ${comp}\n`;
+      if (ref) msg += `*Referência:* ${ref}\n`;
+    }
+
+    msg += `*Pagamento:* ${pay}\n\n*Itens:*\n`;
+    cart.forEach(i => {
+      msg += `• ${i.qty}x ${i.name} — R$ ${(i.price * i.qty).toFixed(2).replace('.', ',')}\n`;
+    });
+
+    msg += `\n*Subtotal: R$ ${subtotal.toFixed(2).replace('.', ',')}*`;
+    if (orderType === 'delivery') {
+      msg += `\n*Taxa de entrega: R$ ${fee.toFixed(2).replace('.', ',')}*`;
+    }
+    msg += `\n*Total: R$ ${total.toFixed(2).replace('.', ',')}*`;
+    if (obs) msg += `\n\n*Observações:* ${obs}`;
+
+    /* 3) Abre o WhatsApp */
+    window.open(`https://wa.me/${5531983158325}?text=${encodeURIComponent(msg)}`, '_blank');
+  };
+
+  /* =========================================================
+     CONSTRUÇÃO DA UI
+     ========================================================= */
+  function buildUI() {
+    const fab = document.createElement('button');
+    fab.id = 'cartFab';
+    fab.setAttribute('onclick', 'openCart()');
+    fab.style.cssText = 'position:fixed;bottom:20px;left:15px;width:56px;height:56px;border-radius:50%;background:#d3b574;color:#000;display:flex;align-items:center;justify-content:center;font-size:1.3rem;z-index:130;box-shadow:0 6px 20px rgba(211,181,116,.45);border:none;cursor:pointer';
+    fab.innerHTML = `<i class="fa-solid fa-cart-shopping"></i>
+      <span id="cartBadge" style="position:absolute;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 5px;background:#e11d48;color:#fff;border-radius:50px;font-size:.7rem;font-weight:700;display:none;align-items:center;justify-content:center;border:2px solid #0a0908">0</span>`;
+    document.body.appendChild(fab);
+
+    const drawer = document.createElement('div');
+    drawer.id = 'cartDrawer';
+    drawer.style.cssText = 'position:fixed;top:0;right:-430px;width:min(430px,94vw);height:100vh;background:#131211;z-index:300;border-left:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;transition:right .35s ease';
+    drawer.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid rgba(255,255,255,.08)">
+        <h2 style="font-family:'Playfair Display',serif;font-size:1.2rem;color:#fff;display:flex;align-items:center;gap:10px;margin:0">
+          <i class="fa-solid fa-cart-shopping" style="color:#d3b574"></i> Seu Pedido
+        </h2>
+        <button onclick="closeCart()" style="color:#d3b574;font-size:1.4rem;background:transparent;border:none;cursor:pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div id="cartBody" style="flex:1;overflow-y:auto;padding:14px 18px;display:flex;flex-direction:column;gap:10px"></div>
+
+      <div id="cartFooter" style="border-top:1px solid rgba(255,255,255,.08);padding:14px 18px 18px;display:flex;flex-direction:column;gap:9px;background:#131211;max-height:62vh;overflow-y:auto">
+        <div style="display:flex;justify-content:space-between;font-size:1.05rem;font-weight:600">
+          <span style="color:#a09b92">Total</span>
+          <span id="cartTotal" style="color:#d3b574">R$ 0,00</span>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <label style="font-size:.68rem;color:#a09b92;text-transform:uppercase;letter-spacing:.5px">Seu nome</label>
+          <input type="text" id="custName" placeholder="Ex: João Silva"
+            style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.4);color:#f7f5f0;font-family:'Oswald',sans-serif;font-size:.85rem;outline:none;box-sizing:border-box">
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <label style="font-size:.68rem;color:#a09b92;text-transform:uppercase;letter-spacing:.5px">Tipo de entrega</label>
+          <div style="display:flex;gap:8px">
+            <button id="tDelivery" onclick="setType('delivery')" style="flex:1;padding:9px;border-radius:10px;background:#d3b574;color:#000;border:1px solid #d3b574;font-size:.8rem;cursor:pointer">Entrega</button>
+            <button id="tPickup" onclick="setType('pickup')" style="flex:1;padding:9px;border-radius:10px;background:#0a0908;color:#a09b92;border:1px solid rgba(255,255,255,.08);font-size:.8rem;cursor:pointer">Retirada</button>
+          </div>
+        </div>
+
+        <div id="addrField" style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <label style="font-size:.68rem;color:#a09b92;text-transform:uppercase;letter-spacing:.5px">Rua / Avenida</label>
+            <input type="text" id="custStreet" placeholder="Ex: Rua das Flores"
+              style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.4);color:#f7f5f0;font-family:'Oswald',sans-serif;font-size:.85rem;outline:none;box-sizing:border-box">
+          </div>
+
+          <div style="display:flex;gap:8px">
+            <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+              <label style="font-size:.68rem;color:#a09b92;text-transform:uppercase;letter-spacing:.5px">Número</label>
+              <input type="text" id="custNumber" placeholder="Ex: 123"
+                style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.4);color:#f7f5f0;font-family:'Oswald',sans-serif;font-size:.85rem;outline:none;box-sizing:border-box">
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:4px">
+              <label style="font-size:.68rem;color:#a09b92;text-transform:uppercase;letter-spacing:.5px">Bairro</label>
+              <input type="text" id="custDistrict" placeholder="Ex: Centro"
+                style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.4);color:#f7f5f0;font-family:'Oswald',sans-serif;font-size:.85rem;outline:none;box-sizing:border-box">
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <label style="font-size:.68rem;color:#a09b92;text-transform:uppercase;letter-spacing:.5px">Complemento (opcional)</label>
+            <input type="text" id="custComp" placeholder="Ex: Apto 12, bloco B"
+              style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.4);color:#f7f5f0;font-family:'Oswald',sans-serif;font-size:.85rem;outline:none;box-sizing:border-box">
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:4px">
+            <label style="font-size:.68rem;color:#a09b92;text-transform:uppercase;letter-spacing:.5px">Ponto de referência (opcional)</label>
+            <input type="text" id="custRef" placeholder="Ex: ao lado da padaria"
+              style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.4);color:#f7f5f0;font-family:'Oswald',sans-serif;font-size:.85rem;outline:none;box-sizing:border-box">
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <label style="font-size:.68rem;color:#a09b92;text-transform:uppercase;letter-spacing:.5px">Forma de pagamento</label>
+          <select id="custPayment"
+            style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:#0a0908;color:#f7f5f0;font-family:'Oswald',sans-serif;font-size:.85rem;outline:none;box-sizing:border-box;color-scheme:dark">
+            <option value="Pix" style="background:#131211;color:#f7f5f0">Pix</option>
+            <option value="Cartão de Crédito" style="background:#131211;color:#f7f5f0">Cartão de Crédito</option>
+            <option value="Dinheiro" style="background:#131211;color:#f7f5f0">Dinheiro</option>
+          </select>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:4px">
+          <label style="font-size:.68rem;color:#a09b92;text-transform:uppercase;letter-spacing:.5px">Observações (opcional)</label>
+          <textarea id="custObs" placeholder="Ex: sem cebola..."
+            style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.4);color:#f7f5f0;font-family:'Oswald',sans-serif;font-size:.85rem;outline:none;resize:none;min-height:48px;box-sizing:border-box"></textarea>
+        </div>
+
+        <button onclick="sendToWhatsApp()"
+          style="width:100%;padding:14px;border-radius:12px;background:#25d366;color:#fff;font-size:.95rem;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;text-transform:uppercase;letter-spacing:.5px;margin-top:4px;border:none;cursor:pointer;font-family:'Oswald',sans-serif">
+          <i class="fa-brands fa-whatsapp"></i> Finalizar no WhatsApp
+        </button>
+      </div>
+    `;
+    document.body.appendChild(drawer);
+  }
+
+  /* =========================================================
+     INJEÇÃO DO BOTÃO "+"
+     ========================================================= */
+  function injectAddButtons() {
+    document.querySelectorAll('.product-card').forEach(card => {
+      if (card.querySelector('.btn-add-cart')) return;
+
+      const nameEl = card.querySelector('.product-info h3');
+      const priceEl = card.querySelector('.product-info .price');
+      const imgEl = card.querySelector('.product-img img');
+      const name = nameEl ? nameEl.textContent.trim() : '';
+      const priceTxt = priceEl ? priceEl.textContent : '0';
+      const price = parseFloat(priceTxt.replace(/[^\d,.-]/g, '').replace(',', '.')) || 0;
+      const image = imgEl ? imgEl.src : '';
+
+      const btn = document.createElement('button');
+      btn.className = 'btn-add-cart';
+      btn.style.cssText = 'width:38px;height:38px;border-radius:10px;background:#d3b574;color:#000;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0;margin-left:auto;border:none;cursor:pointer';
+      btn.innerHTML = '<i class="fa-solid fa-plus"></i>';
+
+      if (card.querySelector('.badge-unavailable')) {
+        btn.style.background = '#333';
+        btn.style.color = '#666';
+        btn.style.pointerEvents = 'none';
+      } else {
+        btn.onclick = () => window.addToCart({ id: name, name, price, image }, btn);
+      }
+
+      card.appendChild(btn);
+    });
+  }
+
+  function init() {
+    buildUI();
+    loadCart();
+    renderCart();
+    updateBadge();
+    setType('delivery');
+    injectAddButtons();
+
+    const obs = new MutationObserver(() => injectAddButtons());
+    obs.observe(document.body, { childList: true, subtree: true });
+
+    setTimeout(injectAddButtons, 1000);
+    setTimeout(injectAddButtons, 2500);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Espetinho do Miranda</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0c0b; --bg-card: #131211; --gold: #d3b574; --gold-light: #e8d3a7; --text: #f7f5f0; --text-muted: #a09b92;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Oswald', sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; letter-spacing: 0.5px; }
+  button { font-family: inherit; cursor: pointer; border: none; transition: .3s; }
+  input, textarea, select { font-family: inherit; }
+
+  .login-screen { position: fixed; inset: 0; background: var(--bg); display: grid; place-items: center; z-index: 999; }
+  .login-box { background: var(--bg-card); padding: 40px; border-radius: 16px; border: 1px solid rgba(211,181,116,0.2); width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 16px; }
+  .login-box h2 { text-align: center; color: var(--gold); font-size: 2rem; margin-bottom: 10px; }
+  .login-box input { padding: 14px; background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; outline: none; font-size: 1rem; }
+  .login-box input:focus { border-color: var(--gold); }
+  .login-box button[type="submit"] { background: var(--gold); color: #000; padding: 14px; border-radius: 8px; font-weight: 700; font-size: 1rem; }
+  .error { color: #ff6b6b; font-size: 0.85rem; text-align: center; }
+
+  .admin-panel { display: none; max-width: 1200px; margin: 0 auto; padding: 30px 20px; }
+  .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 20px; }
+  .admin-header h1 { font-size: 2rem; color: var(--gold); }
+  .btn-logout { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: var(--text); padding: 8px 16px; border-radius: 50px; }
+  .btn-logout:hover { background: rgba(255,255,255,0.1); }
+  
+  .admin-tabs { display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+  .admin-tabs button { background: transparent; border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); padding: 10px 24px; border-radius: 50px; font-weight: 500; }
+  .admin-tabs button.active { background: var(--gold); color: #000; border-color: var(--gold); }
+  
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeIn 0.3s; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .btn-primary { background: var(--gold); color: #000; padding: 12px 24px; border-radius: 8px; font-weight: 600; margin-bottom: 20px; }
+  .btn-primary:hover { background: var(--gold-light); }
+  .inline-form { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .inline-form input { padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: var(--bg-card); color: #fff; flex: 1; min-width: 150px; }
+  .admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .admin-card { background: var(--bg-card); border: 1px solid rgba(255,255,255,0.05); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .admin-card strong { color: var(--gold); font-size: 1.1rem; display: flex; align-items: center; gap: 6px; }
+  .admin-card small { color: var(--text-muted); font-size: 0.85rem; }
+  .card-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .card-actions button { flex: 1; padding: 8px; border-radius: 6px; background: rgba(255,255,255,0.05); color: var(--text); font-size: 0.8rem; }
+  .card-actions button:hover { background: rgba(255,255,255,0.1); }
+  .card-actions button.danger { color: #ff6b6b; }
+  .card-actions button.danger:hover { background: rgba(255,107,107,0.1); }
+
+  .settings-form { display: flex; flex-direction: column; gap: 16px; max-width: 600px; background: var(--bg-card); padding: 30px; border-radius: 12px; }
+  .settings-form label { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; color: var(--text-muted); }
+  .settings-form input, .settings-form textarea { padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.4); color: #fff; }
+  .settings-form input:focus, .settings-form textarea:focus { border-color: var(--gold); outline: none; }
+
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+  .modal.show { display: flex; }
+  .modal-box { background: var(--bg-card); border: 1px solid var(--gold); border-radius: 16px; padding: 30px; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto; position: relative; }
+  .modal-box h3 { font-size: 1.8rem; color: var(--gold); margin-bottom: 20px; }
+  .modal-close { position: absolute; top: 20px; right: 20px; background: none; color: #fff; font-size: 1.5rem; }
+  .modal-box form { display: flex; flex-direction: column; gap: 14px; }
+  .modal-box label { display: flex; flex-direction: column; gap: 6px; font-size: 0.85rem; color: var(--text-muted); }
+  .modal-box input, .modal-box textarea, .modal-box select { padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.4); color: #fff; }
+  .modal-box label.inline { flex-direction: row; align-items: center; gap: 10px; color: var(--text); }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; }
+  .modal-actions button[type="button"] { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: #fff; padding: 10px 20px; border-radius: 8px; }
+  .modal-actions button[type="submit"] { background: var(--gold); color: #000; padding: 10px 24px; border-radius: 8px; font-weight: 600; }
+
+  /* ESTILO DOS ADICIONAIS */
+  .addition-item { display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.3); padding: 8px 12px; border-radius: 6px; margin-bottom: 6px; font-size: 0.85rem; }
+  .addition-item button { color: #ff6b6b; background: none; font-size: 1.2rem; cursor: pointer; }
+  .add-addition-box { display: flex; gap: 8px; margin-bottom: 10px; }
+  .add-addition-box input { flex: 1; padding: 8px; }
+  .add-addition-box button { background: var(--gold); color: #000; padding: 0 12px; border-radius: 6px; font-weight: bold; }
+
+  /* ===== ABA PEDIDOS ===== */
+  .order-card {
+    background: var(--bg-card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-left: 4px solid var(--gold);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .order-card.new { border-left-color: #25d366; }
+  .order-card .order-head {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 10px; flex-wrap: wrap;
+  }
+  .order-card .order-head strong { color: var(--gold); font-size: 1.05rem; }
+  .order-card .order-head .time { color: var(--text-muted); font-size: .8rem; }
+  .order-card .order-meta { font-size: .85rem; color: var(--text-muted); }
+  .order-card .order-items {
+    background: rgba(0,0,0,.3); border-radius: 8px; padding: 10px 12px;
+    font-size: .85rem;
+  }
+  .order-card .order-items .row {
+    display: flex; justify-content: space-between; padding: 2px 0;
+  }
+  .order-card .order-totals {
+    display: flex; justify-content: space-between; font-weight: 600;
+    border-top: 1px dashed rgba(255,255,255,.15); padding-top: 8px; margin-top: 4px;
+  }
+  .order-card .order-totals .total { color: var(--gold); }
+  .order-card .order-actions { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .order-card .order-actions button {
+    padding: 8px 14px; border-radius: 8px; font-size: .8rem; font-weight: 600;
+  }
+  .btn-print { background: var(--gold); color: #000; }
+  .btn-print:hover { background: var(--gold-light); }
+  .btn-done { background: #25d366; color: #fff; }
+  .btn-done:hover { background: #1ebe5a; }
+  .btn-cancel { background: transparent; border: 1px solid #ff6b6b; color: #ff6b6b; }
+  .order-card.done { opacity: .55; border-left-color: #555; }
+
+  .orders-toolbar {
+    display: flex; gap: 10px; align-items: center; margin-bottom: 20px; flex-wrap: wrap;
+  }
+  .orders-toolbar .status-dot {
+    width: 10px; height: 10px; border-radius: 50%; background: #25d366;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; }
+    50% { opacity: .3; }
+  }
+  .orders-toolbar label { font-size: .85rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+
+  /* ===== ÁREA DE IMPRESSÃO 80mm ===== */
+  #printArea { display: none; }
+  @media print {
+    body * { visibility: hidden !important; }
+    #printArea, #printArea * { visibility: visible !important; }
+    #printArea {
+      display: block !important;
+      position: absolute; left: 0; top: 0;
+      width: 80mm; padding: 4mm;
+      background: #fff; color: #000;
+      font-family: 'Courier New', monospace;
+      font-size: 12px; line-height: 1.35;
+    }
+    @page { margin: 0; size: 80mm auto; }
+  }
+</style>
+<!-- Ícone da aba do navegador -->
+<link rel="icon" type="image/png" href="imagem/logo.png?v=2">
+
+</head>
+<body>
+
+<div class="login-screen" id="loginScreen">
+  <form id="loginForm" class="login-box">
+    <h2>Admin Miranda</h2>
+    <input type="email" id="email" placeholder="E-mail" required value="">
+    <input type="password" id="password" placeholder="Senha" required value="">
+    <button type="submit">Entrar no painel</button>
+    <p id="loginError" class="error"></p>
+    <a href="index.html" style="text-align:center; color:var(--text-muted); font-size:0.85rem; text-decoration:none; margin-top:10px;">← Voltar ao site</a>
+  </form>
+</div>
+
+<div class="admin-panel" id="adminPanel">
+  <header class="admin-header">
+    <h1>Painel Administrativo</h1>
+    <div style="display:flex; gap:10px;">
+      <a href="index.html" style="color:var(--gold); text-decoration:none; padding:8px 16px; border:1px solid var(--gold); border-radius:50px; font-size:0.9rem;">Ver site</a>
+      <button id="logoutBtn" class="btn-logout">Sair</button>
+    </div>
+  </header>
+
+  <div class="admin-tabs">
+    <button data-tab="products" class="active">Produtos</button>
+    <button data-tab="categories">Categorias</button>
+    <button data-tab="orders">Pedidos <span id="ordersCount" style="background:#e11d48;color:#fff;border-radius:50px;padding:0 8px;font-size:.7rem;margin-left:4px;display:none">0</span></button>
+    <button data-tab="settings">Configurações</button>
+  </div>
+
+  <section class="tab-content active" id="tab-products">
+    <button class="btn-primary" id="newProductBtn">+ Novo Produto</button>
+    <div id="productList" class="admin-grid"></div>
+  </section>
+
+  <section class="tab-content" id="tab-categories">
+    <form id="categoryForm" class="inline-form">
+      <input name="name" placeholder="Nome da categoria" required>
+      <input name="order" type="number" placeholder="Ordem (1, 2, 3...)" value="0">
+      <button class="btn-primary" type="submit" style="margin:0;">Adicionar Categoria</button>
+    </form>
+    <div id="categoryList" class="admin-grid"></div>
+  </section>
+
+  <!-- ===== ABA PEDIDOS ===== -->
+  <section class="tab-content" id="tab-orders">
+    <div class="orders-toolbar">
+      <span class="status-dot"></span>
+      <span style="font-size:.85rem;color:var(--text-muted)">Atualizando automaticamente a cada 5s</span>
+      <label style="margin-left:auto">
+        <input type="checkbox" id="autoPrint" style="width:auto">
+        Imprimir automaticamente pedidos novos
+      </label>
+    </div>
+    <div id="ordersList"></div>
+  </section>
+
+  <section class="tab-content" id="tab-settings">
+    <form id="settingsForm" class="settings-form">
+      <label>Nome do estabelecimento<input name="restaurantName"></label>
+      <label>Endereço<input name="address"></label>
+      <label>Horário de funcionamento<input name="openingHours"></label>
+      <label>Mensagem de boas-vindas<textarea name="welcomeMessage" rows="3"></textarea></label>
+      <button class="btn-primary" type="submit" style="margin-top:10px;">Salvar Configurações</button>
+    </form>
+  </section>
+</div>
+
+<div id="productModal" class="modal">
+  <div class="modal-box">
+    <button class="modal-close" id="closeProductModal">✕</button>
+    <h3 id="modalTitle">Novo Produto</h3>
+    <form id="productForm">
+      <input type="hidden" name="id">
+      <label>Nome do Produto<input name="name" required></label>
+      <label>Descrição<textarea name="description" rows="2"></textarea></label>
+      <label>Preço (R$)<input name="price" type="number" step="0.01" required></label>
+      <label>Categoria<select name="category" required></select></label>
+      
+      <label>Upload de Imagem (do computador)<input name="image" type="file" accept="image/*"></label>
+      <label>OU Link de Imagem (da internet)<input name="imageUrl" placeholder="https://exemplo.com/foto.jpg"></label>
+
+      <div style="border: 1px solid rgba(255,255,255,0.1); padding: 12px; border-radius: 8px;">
+        <p style="font-size: 0.85rem; color: var(--gold); margin-bottom: 8px;">Adicionais (Opcional)</p>
+        <div id="additionsList"></div>
+        <div class="add-addition-box">
+          <input type="text" id="newAdditionName" placeholder="Ex: Queijo extra">
+          <input type="number" id="newAdditionPrice" placeholder="R$ 0,00" style="max-width: 80px;">
+          <button type="button" id="addAdditionBtn">+</button>
+        </div>
+      </div>
+
+      <label class="inline"><input type="checkbox" name="active" checked> Ativo no cardápio</label>
+      <label class="inline"><input type="checkbox" name="featured"> Destaque</label>
+      <label class="inline"><input type="checkbox" name="unavailable"> Esgotado hoje</label>
+      <div class="modal-actions">
+        <button type="button" id="cancelProductModal">Cancelar</button>
+        <button type="submit">Salvar Produto</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ÁREA DE IMPRESSÃO (notinha 80mm) -->
+<div id="printArea"></div>
+
+<script>
+const API = 'https://espetinho-miranda-api.onrender.com'; 
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+let token = localStorage.getItem('adminToken');
+let categories = [];
+let currentAdditions = [];
+let lastOrderIds = new Set();
+let ordersPollTimer = null;
+
+// ÍCONES SVG
+const iconActive = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#25d366" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+const iconInactive = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ff6b6b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>`;
+const iconFire = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#d3b574"><path d="M12 2c0 0-4 4-4 9 0 2 1 4 3 5v2c0 1.1.9 2 2 2s2-.9 2-2v-2c2-1 3-3 3-5 0-5-4-9-4-9zm-1 13.5c-1-.8-1.5-2-1.5-3.5 0-1.5.5-2.5 1.5-3.5v7z"/></svg>`;
+const iconDestaque = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#d3b574"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+
+function authFetch(url, opts = {}) {
+  opts.headers = { ...(opts.headers || {}), Authorization: `Bearer ${token}` };
+  return fetch(url, opts);
+}
+
+function showPanel() {
+  $('#loginScreen').style.display = 'none';
+  $('#adminPanel').style.display = 'block';
+  loadCategories();
+  loadProducts();
+  loadSettingsForm();
+  loadOrders();
+  startOrdersPolling();
+}
+
+if (token) showPanel();
+
+$('#loginForm').onsubmit = async (e) => {
+  e.preventDefault();
+  $('#loginError').textContent = '';
+  try {
+    const res = await fetch(`${API}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('#email').value, password: $('#password').value }),
+    });
+    if (!res.ok) throw new Error('Credenciais inválidas');
+    const data = await res.json();
+    token = data.token;
+    localStorage.setItem('adminToken', token);
+    showPanel();
+  } catch (err) { $('#loginError').textContent = err.message; }
+};
+
+$('#logoutBtn').onclick = () => {
+  localStorage.removeItem('adminToken');
+  location.reload();
+};
+
+$$('.admin-tabs button').forEach(b => {
+  b.onclick = () => {
+    $$('.admin-tabs button').forEach(x => x.classList.remove('active'));
+    $$('.tab-content').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    $(`#tab-${b.dataset.tab}`).classList.add('active');
+    if (b.dataset.tab === 'orders') {
+      loadOrders();
+    }
+  };
+});
+
+async function loadCategories() {
+  categories = await fetch(`${API}/api/categories`).then(r => r.json());
+  $('#categoryList').innerHTML = categories.map(c => `
+    <div class="admin-card">
+      <strong>${c.name}</strong>
+      <small>Ordem: ${c.order}</small>
+      <div class="card-actions">
+        <button onclick="editCategory('${c._id}')">Editar</button>
+        <button onclick="deleteCategory('${c._id}')" class="danger">Excluir</button>
+      </div>
+    </div>
+  `).join('');
+  const sel = $('#productForm select[name="category"]');
+  sel.innerHTML = categories.map(c => `<option value="${c._id}">${c.name}</option>`).join('');
+}
+
+$('#categoryForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  await authFetch(`${API}/api/categories`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: fd.get('name'), order: Number(fd.get('order')) || 0 }),
+  });
+  e.target.reset();
+  loadCategories();
+};
+
+window.editCategory = async (id) => {
+  const c = categories.find(x => x._id === id);
+  const name = prompt('Novo nome:', c.name);
+  if (!name) return;
+  const order = prompt('Nova ordem:', c.order);
+  await authFetch(`${API}/api/categories/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, order: Number(order) || 0 }),
+  });
+  loadCategories();
+};
+
+window.deleteCategory = async (id) => {
+  if (!confirm('Excluir categoria?')) return;
+  await authFetch(`${API}/api/categories/${id}`, { method: 'DELETE' });
+  loadCategories();
+};
+
+async function loadProducts() {
+  try {
+    const res = await authFetch(`${API}/api/products/all`);
+    const prods = await res.json();
+    
+    if (!Array.isArray(prods)) {
+      $('#productList').innerHTML = `<p style="color:red; padding:20px;">Erro ao carregar produtos.</p>`;
+      return;
+    }
+
+    $('#productList').innerHTML = prods.map(p => `
+      <div class="admin-card">
+        <strong>
+          ${p.name} 
+          ${p.featured ? iconDestaque : ''}
+        </strong>
+        <small>${p.category?.name || 'Sem categoria'} • R$ ${p.price ? p.price.toFixed(2).replace('.', ',') : '0,00'}</small>
+        
+        <div style="display:flex; align-items:center; gap:12px; margin-top:6px; font-size:0.85rem; color:var(--text-muted);">
+          <span style="display:flex; align-items:center; gap:4px;">
+            ${p.active ? iconActive : iconInactive} 
+            ${p.active ? 'Ativo' : 'Inativo'}
+          </span>
+          ${p.unavailable ? `<span style="display:flex; align-items:center; gap:4px; color:var(--gold);">${iconFire} Esgotado</span>` : ''}
+        </div>
+
+        <div class="card-actions">
+          <button onclick="editProduct('${p._id}')">Editar</button>
+          <button onclick="deleteProduct('${p._id}')" class="danger">Excluir</button>
+        </div>
+      </div>
+    `).join('');
+  } catch (err) {
+    console.error("Erro ao buscar produtos:", err);
+    $('#productList').innerHTML = `<p style="color:red; padding:20px;">Erro de conexão: ${err.message}</p>`;
+  }
+}
+
+function renderAdditions() {
+  $('#additionsList').innerHTML = currentAdditions.map((a, index) => `
+    <div class="addition-item">
+      <span>${a.name} - R$ ${a.price.toFixed(2).replace('.', ',')}</span>
+      <button type="button" onclick="removeAddition(${index})">✕</button>
+    </div>
+  `).join('');
+}
+
+window.removeAddition = (index) => {
+  currentAdditions.splice(index, 1);
+  renderAdditions();
+};
+
+$('#addAdditionBtn').onclick = () => {
+  const name = $('#newAdditionName').value.trim();
+  const price = Number($('#newAdditionPrice').value);
+  
+  if (!name || isNaN(price)) {
+    alert('Preencha o nome e o preço do adicional corretamente.');
+    return;
+  }
+
+  currentAdditions.push({ name, price });
+  $('#newAdditionName').value = '';
+  $('#newAdditionPrice').value = '';
+  renderAdditions();
+};
+
+$('#newProductBtn').onclick = () => {
+  $('#productForm').reset();
+  $('#productForm [name="id"]').value = '';
+  $('#productForm [name="active"]').checked = true;
+  currentAdditions = []; 
+  renderAdditions();
+  $('#modalTitle').textContent = 'Novo Produto';
+  $('#productModal').classList.add('show');
+};
+
+$('#closeProductModal').onclick = () => $('#productModal').classList.remove('show');
+$('#cancelProductModal').onclick = () => $('#productModal').classList.remove('show');
+
+window.editProduct = async (id) => {
+  const prods = await authFetch(`${API}/api/products/all`).then(r => r.json());
+  const p = prods.find(x => x._id === id);
+  if (!p) return;
+  
+  const f = $('#productForm');
+  f.id.value = p._id;
+  f.name.value = p.name;
+  f.description.value = p.description;
+  f.price.value = p.price;
+  f.category.value = p.category?._id || '';
+  f.imageUrl.value = p.imageUrl || ''; 
+  f.image.value = ''; 
+  f.active.checked = p.active;
+  f.featured.checked = p.featured;
+  f.unavailable.checked = p.unavailable;
+  
+  currentAdditions = p.additions || [];
+  renderAdditions();
+
+  $('#modalTitle').textContent = 'Editar Produto';
+  $('#productModal').classList.add('show');
+};
+
+window.deleteProduct = async (id) => {
+  if (!confirm('Excluir produto?')) return;
+  await authFetch(`${API}/api/products/${id}`, { method: 'DELETE' });
+  loadProducts();
+};
+
+$('#productForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  
+  const data = {
+    name: f.name.value,
+    description: f.description.value,
+    price: Number(f.price.value),
+    category: f.category.value,
+    active: f.active.checked, 
+    featured: f.featured.checked,
+    unavailable: f.unavailable.checked,
+    imageUrl: f.imageUrl.value.trim(),
+    additions: currentAdditions
+  };
+
+  if (f.image && f.image.files.length > 0) {
+    const file = f.image.files[0];
+    const imgData = new FormData();
+    imgData.append('image', file);
+
+    try {
+      const uploadRes = await authFetch(`${API}/api/products/upload`, {
+        method: 'POST',
+        body: imgData
+      });
+      const uploadJson = await uploadRes.json();
+      
+      if (!uploadRes.ok) throw new Error(uploadJson.error || 'Erro no upload');
+      data.imageUrl = uploadJson.url;
+    } catch (err) {
+      alert('Falha no upload da imagem: ' + err.message);
+      return; 
+    }
+  }
+
+  const url = f.id.value ? `${API}/api/products/${f.id.value}` : `${API}/api/products`;
+  const method = f.id.value ? 'PUT' : 'POST';
+  
+  try {
+    const res = await authFetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' }, 
+      body: JSON.stringify(data)
+    });
+    
+    if (!res.ok) {
+      const errorData = await res.json();
+      throw new Error(errorData.error || 'Erro ao salvar');
+    }
+
+    $('#productModal').classList.remove('show');
+    loadProducts();
+  } catch (err) {
+    alert('Erro ao salvar produto: ' + err.message);
+  }
+};
+
+async function loadSettingsForm() {
+  const s = await fetch(`${API}/api/settings`).then(r => r.json());
+  const f = $('#settingsForm');
+  Object.keys(s).forEach(k => { if (f[k]) f[k].value = s[k]; });
+}
+
+$('#settingsForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const body = Object.fromEntries(fd);
+  await authFetch(`${API}/api/settings`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  alert('Configurações salvas com sucesso!');
+};
+
+/* =========================================================
+   ABA PEDIDOS — carregar, listar, imprimir
+   ========================================================= */
+async function loadOrders() {
+  try {
+    const res = await authFetch(`${API}/api/orders`);
+    if (!res.ok) throw new Error('Endpoint /api/orders não existe ainda');
+    const orders = await res.json();
+    if (!Array.isArray(orders)) throw new Error('Resposta inválida');
+
+    // Conta pedidos novos (que não estavam na lista anterior)
+    let novos = 0;
+    orders.forEach(o => {
+      if (!lastOrderIds.has(o._id) && o.status !== 'done') novos++;
+    });
+    lastOrderIds = new Set(orders.map(o => o._id));
+
+    // Badge
+    const badge = $('#ordersCount');
+    const pendentes = orders.filter(o => o.status !== 'done').length;
+    if (pendentes > 0) {
+      badge.textContent = pendentes;
+      badge.style.display = 'inline-block';
+    } else {
+      badge.style.display = 'none';
+    }
+
+    renderOrders(orders);
+
+    // Impressão automática
+    if ($('#autoPrint').checked && novos > 0) {
+      const novosOrders = orders.filter(o => o.status !== 'done').slice(0, novos);
+      // imprime só o mais antigo dos novos pra não travar
+      if (novosOrders.length > 0) printOrder(novosOrders[novosOrders.length - 1]);
+    }
+  } catch (err) {
+    $('#ordersList').innerHTML = `
+      <div style="background:rgba(255,107,107,.1);border:1px solid #ff6b6b;padding:20px;border-radius:12px;color:#ff6b6b;font-size:.85rem">
+        <b>Não foi possível carregar os pedidos.</b><br>
+        Motivo: ${err.message}<br><br>
+        <span style="color:var(--text-muted)">
+          Você precisa adicionar os endpoints <code>/api/orders</code> no backend.
+        </span>
+      </div>`;
+  }
+}
+
+function renderOrders(orders) {
+  if (orders.length === 0) {
+    $('#ordersList').innerHTML = `
+      <div style="text-align:center;padding:40px;color:var(--text-muted);font-size:.9rem">
+        Nenhum pedido ainda.
+      </div>`;
+    return;
+  }
+
+  // Ordena: pendentes primeiro, depois por data desc
+  orders.sort((a, b) => {
+    if (a.status === 'done' && b.status !== 'done') return 1;
+    if (b.status === 'done' && a.status !== 'done') return -1;
+    return new Date(b.createdAt) - new Date(a.createdAt);
+  });
+
+  $('#ordersList').innerHTML = orders.map(o => {
+    const itens = (o.items || []).map(i => {
+      const sub = ((i.price || 0) * (i.qty || 0)).toFixed(2).replace('.', ',');
+      return `<div class="row"><span>${i.qty}x ${i.name}</span><span>R$ ${sub}</span></div>`;
+    }).join('') || '<div style="color:#888">(sem itens)</div>';
+
+    const data = new Date(o.createdAt).toLocaleString('pt-BR');
+    const isDone = o.status === 'done';
+
+    return `
+      <div class="order-card ${isDone ? 'done' : 'new'}" data-id="${o._id}">
+        <div class="order-head">
+          <strong>${o.customer?.name || 'Cliente'}</strong>
+          <span class="time">${data}</span>
+        </div>
+        <div class="order-meta">
+          <b>${o.type === 'pickup' ? 'Retirada' : 'Entrega'}</b>
+          ${o.type === 'delivery' && o.address ? ' • ' + o.address : ''}
+          ${o.payment ? ' • Pagamento: ' + o.payment : ''}
+        </div>
+        <div class="order-items">${itens}</div>
+        <div class="order-totals">
+          <span>Total</span>
+          <span class="total">R$ ${(o.total || 0).toFixed(2).replace('.', ',')}</span>
+        </div>
+        ${o.obs ? `<div class="order-meta"><b>Obs:</b> ${o.obs}</div>` : ''}
+        <div class="order-actions">
+          <button class="btn-print" onclick="printOrderById('${o._id}')">🖨️ Imprimir</button>
+          ${!isDone ? `<button class="btn-done" onclick="markOrderDone('${o._id}')">✓ Concluir</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+let currentOrdersCache = [];
+
+async function printOrderById(id) {
+  try {
+    const res = await authFetch(`${API}/api/orders`);
+    const orders = await res.json();
+    const o = orders.find(x => x._id === id);
+    if (!o) return;
+    printOrder(o);
+  } catch (err) {
+    alert('Erro ao buscar pedido: ' + err.message);
+  }
+}
+
+function printOrder(o) {
+  const now = new Date().toLocaleString('pt-BR');
+  const itens = (o.items || []).map(i => {
+    const sub = ((i.price || 0) * (i.qty || 0)).toFixed(2).replace('.', ',');
+    return `<div style="display:flex;justify-content:space-between;margin:2px 0">
+      <span>${i.qty}x ${i.name}</span><span>R$ ${sub}</span>
+    </div>`;
+  }).join('');
+
+  const endereco = o.type === 'delivery'
+    ? `${o.address || ''}`
+    : '';
+
+  document.getElementById('printArea').innerHTML = `
+    <div style="text-align:center;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:8px">
+      <div style="font-size:16px;font-weight:bold">ESPETINHO DO MIRANDA</div>
+      <div style="font-size:11px">Delícias na Brasa</div>
+      <div style="font-size:11px">${now}</div>
+    </div>
+    <div style="margin-bottom:6px">
+      <div><b>Cliente:</b> ${o.customer?.name || '—'}</div>
+      <div><b>Tipo:</b> ${o.type === 'pickup' ? 'Retirada' : 'Entrega'}</div>
+      ${endereco ? `<div><b>Endereço:</b> ${endereco}</div>` : ''}
+      <div><b>Pagamento:</b> ${o.payment || '—'}</div>
+    </div>
+    <div style="border-top:1px dashed #000;padding-top:6px;margin-top:6px">
+      <div style="font-weight:bold;margin-bottom:4px">ITENS</div>
+      ${itens}
+    </div>
+    <div style="border-top:1px dashed #000;margin-top:8px;padding-top:6px;display:flex;justify-content:space-between">
+      <span>Subtotal</span><span>R$ ${(o.subtotal || o.total || 0).toFixed(2).replace('.', ',')}</span>
+    </div>
+    ${o.fee ? `
+    <div style="display:flex;justify-content:space-between">
+      <span>Taxa de entrega</span><span>R$ ${o.fee.toFixed(2).replace('.', ',')}</span>
+    </div>` : ''}
+    <div style="border-top:1px dashed #000;margin-top:6px;padding-top:6px;font-size:14px;font-weight:bold;display:flex;justify-content:space-between">
+      <span>TOTAL</span><span>R$ ${(o.total || 0).toFixed(2).replace('.', ',')}</span>
+    </div>
+    ${o.obs ? `<div style="border-top:1px dashed #000;margin-top:8px;padding-top:6px"><b>Obs:</b> ${o.obs}</div>` : ''}
+    <div style="text-align:center;border-top:1px dashed #000;margin-top:10px;padding-top:6px;font-size:11px">
+      Obrigado pela preferência! 🙏
+    </div>
+  `;
+  window.print();
+}
+
+window.markOrderDone = async (id) => {
+  if (!confirm('Marcar pedido como concluído?')) return;
+  try {
+    await authFetch(`${API}/api/orders/${id}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'done' })
+    });
+    loadOrders();
+  } catch (err) {
+    alert('Erro: ' + err.message);
+  }
+};
+
+function startOrdersPolling() {
+  if (ordersPollTimer) clearInterval(ordersPollTimer);
+  ordersPollTimer = setInterval(() => {
+    if ($('#tab-orders').classList.contains('active')) {
+      loadOrders();
+    }
+  }, 5000);
+}
+</script>
+</body>
+</html>
