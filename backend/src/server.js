@@ -6,6 +6,7 @@ const orderRoutes = require('./routes/order.routes');
 require('dotenv').config();
 
 const app = express();
+app.set('trust proxy', 1); // o Render fica na frente do servidor
 
 app.use(cors({
   origin: [

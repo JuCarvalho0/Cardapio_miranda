@@ -274,7 +274,14 @@ const iconDestaque = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#d3b
 
 function authFetch(url, opts = {}) {
   opts.headers = { ...(opts.headers || {}), Authorization: `Bearer ${token}` };
-  return fetch(url, opts);
+  return fetch(url, opts).then(res => {
+    // login vencido ou encerrado: volta para a tela de entrada
+    if (res.status === 401) {
+      localStorage.removeItem('adminToken');
+      location.reload();
+    }
+    return res;
+  });
 }
 
 function showPanel() {
@@ -298,7 +305,7 @@ $('#loginForm').onsubmit = async (e) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: $('#email').value, password: $('#password').value }),
     });
-    if (!res.ok) throw new Error('Credenciais inválidas');
+    if (!res.ok) throw new Error(res.status === 429 ? 'Muitas tentativas. Aguarde 15 minutos.' : 'Credenciais inválidas');
     const data = await res.json();
     token = data.token;
     localStorage.setItem('adminToken', token);
@@ -306,7 +313,10 @@ $('#loginForm').onsubmit = async (e) => {
   } catch (err) { $('#loginError').textContent = err.message; }
 };
 
-$('#logoutBtn').onclick = () => {
+$('#logoutBtn').onclick = async () => {
+  try {
+    await fetch(`${API}/api/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+  } catch (err) { console.warn(err); }
   localStorage.removeItem('adminToken');
   location.reload();
 };
