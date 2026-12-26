@@ -656,7 +656,7 @@ function renderOrders(orders) {
         </div>
         ${o.obs ? `<div class="order-meta"><b>Obs:</b> ${o.obs}</div>` : ''}
         <div class="order-actions">
-          <button class="btn-print" onclick="printOrderById('${o._id}')">🖨️ Imprimir</button>
+          <button class="btn-print" onclick="printOrderById('${o._id}')"> Imprimir</button>
           ${!isDone ? `<button class="btn-done" onclick="markOrderDone('${o._id}')">✓ Concluir</button>` : ''}
         </div>
       </div>
